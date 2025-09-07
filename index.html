@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini AI Chatbot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .typing-indicator {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #9ca3af;
+      margin: 0 2px;
+      animation: typing-animation 1.4s infinite ease-in-out;
+    }
+
+    .typing-dot:nth-child(1) {
+      animation-delay: 0s;
+    }
+
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    @keyframes typing-animation {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0);
+      }
+
+      30% {
+        transform: translateY(-5px);
+      }
+    }
+
+    .message-container {
+      max-height: 400px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+
+    .message-container::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .message-container::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+
+    .message-container::-webkit-scrollbar-thumb {
+      background: #c5c5c5;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex flex-col items-center justify-center p-4">
+  <div class="w-full max-w-md mx-auto">
+    <!-- Header -->
+    <div
+      class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-5 rounded-t-xl shadow-lg flex items-center justify-between">
+      <div class="flex items-center">
+        <div class="bg-white p-2 rounded-full mr-3">
+          <i class="fas fa-robot text-blue-600 text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-xl">Gemini AI Assistant</h1>
+          <p class="text-blue-100 text-xs">Powered by Google Gemini 2.0 Flash</p>
+        </div>
+      </div>
+      <div class="flex space-x-2">
+        <div class="h-3 w-3 bg-green-400 rounded-full"></div>
+        <div class="h-3 w-3 bg-yellow-400 rounded-full"></div>
+        <div class="h-3 w-3 bg-red-400 rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- Chat Container -->
+    <div class="bg-white shadow-md rounded-b-xl overflow-hidden">
+      <div id="out" class="message-container p-4 h-96 bg-gray-50"></div>
+
+      <!-- Input Area -->
+      <div class="border-t border-gray-200 p-3 bg-white">
+        <div class="flex space-x-2">
+          <input id="pesan" type="text" placeholder="Tanyakan sesuatu..."
+            class="flex-1 py-3 px-4 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            onkeypress="if(event.key === 'Enter') pesan()" />
+          <button onclick="pesan()"
+            class="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full w-12 h-12 flex items-center justify-center transition-colors duration-200">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </div>
+        <p class="text-xs text-gray-500 text-center mt-2">Gemini AI mungkin membuat kesalahan, pertimbangkan
+          informasinya dengan hati-hati</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-4 text-gray-600 text-sm">
+      <p>Dibuat dengan <i class="fas fa-heart text-red-500"></i> menggunakan Google Gemini API</p>
+    </div>
+  </div>
+
+  <script>
+    function pesan() {
+      const pesanInput = document.getElementById("pesan");
+      const pesan = pesanInput.value.trim();
+
+      if (!pesan) return;
+
+      // Buat elemen untuk pesan user
+      const userMessageDiv = document.createElement("div");
+      userMessageDiv.className = "flex justify-end mb-4";
+      userMessageDiv.innerHTML = `
+          <div class="bg-blue-600 text-white rounded-lg py-2 px-4 max-w-xs md:max-w-md">
+            <p class="text-sm">${pesan}</p>
+            <p class="text-xs text-blue-200 text-right mt-1">Kamu</p>
+          </div>
+        `;
+      document.getElementById("out").appendChild(userMessageDiv);
+
+      // Buat elemen untuk indikator mengetik AI
+      const aiTypingDiv = document.createElement("div");
+      aiTypingDiv.className = "flex justify-start mb-4";
+      aiTypingDiv.innerHTML = `
+          <div class="bg-gray-200 text-gray-700 rounded-lg py-2 px-4 max-w-xs md:max-w-md">
+            <div class="typing-indicator">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </div>
+          </div>
+        `;
+      document.getElementById("out").appendChild(aiTypingDiv);
+
+      // Scroll ke bawah
+      const outContainer = document.getElementById("out");
+      outContainer.scrollTop = outContainer.scrollHeight;
+
+      // Kosongkan input
+      pesanInput.value = "";
+
+      // Panggil API Gemini
+      geminiChatAi(pesan).then((balas) => {
+        // Hapus indikator mengetik
+        aiTypingDiv.remove();
+
+        // Buat elemen untuk balasan AI
+        const aiMessageDiv = document.createElement("div");
+        aiMessageDiv.className = "flex justify-start mb-4";
+        aiMessageDiv.innerHTML = `
+            <div class="bg-gray-200 text-gray-700 rounded-lg py-2 px-4 max-w-xs md:max-w-md">
+              <p class="text-sm">${balas}</p>
+              <p class="text-xs text-gray-500 text-right mt-1">Gemini AI</p>
+            </div>
+          `;
+        document.getElementById("out").appendChild(aiMessageDiv);
+
+        // Scroll ke bawah lagi setelah mendapatkan balasan
+        outContainer.scrollTop = outContainer.scrollHeight;
+      });
+    }
+
+    function geminiChatAi(prompt) {
+      const apiKey = "AIzaSyAdTtuku7bcu0UyZCus1G7LcJLRWoJ16Bo";
+      return fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  {
+                    text: prompt,
+                  },
+                ],
+              },
+            ],
+          }),
+        }
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.candidates && data.candidates.length > 0) {
+            return data.candidates[0].content.parts[0].text;
+          } else {
+            console.error("API error:", data);
+            return "Maaf, saya mengalami kesalahan. Silakan coba lagi nanti.";
+          }
+        })
+        .catch((err) => {
+          console.error(err);
+          return "Terjadi kesalahan koneksi. Pastikan Anda terhubung ke internet.";
+        });
+    }
+  </script>
+</body>
+
+</html>
